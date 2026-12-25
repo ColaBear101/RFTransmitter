@@ -1,0 +1,48 @@
+* BLOCK 5 BAND-PASS FILTER, 146.85 MHz, 50 ohm. Run: ngspice_con -b block5_bandpass.cir   (writes block5_bandpass.s2p)
+* Part names are those on the circuit drawing. P1 = J51 (from the mixer), P2 = J52 (to the amplifier).
+.param ctrim=8.80p      ; both trimmers, set for the lowest S11 at 146.85 MHz
+* Hand-build estimates, not parts: esl = lead inductance of one capacitor, cpad = pad to ground, cself = coil self-capacitance,
+* ql, qc = quality factors at 146.85 MHz, lgnd = ground inductance shared by all capacitors, k... = coupling between coils
+.param pi=3.14159265359 w0={2*pi*146.85e6}
+.param esl=3.5n cpad=0.75p cself=0.4p ql=150 qc=200 lgnd=0.02n
+.subckt CAP a b c=1p l=3.5n
+C1 a x {c}
+L1 x y {l}
+R1 y b {1/(w0*c*qc)}
+.ends
+.subckt COIL a b l=100n
+L1 a x {l}
+R1 x b {w0*l/ql}
+C1 a b {cself}
+.ends
+XC51  P1 g CAP c=47p
+XL51  P1 n1 COIL l=135n
+XC52  n1 m CAP c={ctrim} l=6.5n
+XC53a m  g CAP c=47p
+XC53b m  g CAP c=47p
+XC54  m n2 CAP c={ctrim} l=6.5n
+XL52  n2 P2 COIL l=135n
+XC55  P2 g CAP c=47p
+Cp1 P1 g {cpad}
+Cp2 m  g {cpad}
+Cp3 P2 g {cpad}
+Cp4 n1 g {cpad}
+Cp5 n2 g {cpad}
+Rdc m 0 1g     ; only gives the simulator a DC path
+Lg g 0 {lgnd}
+K1 L.XL51.L1 L.XL52.L1 0.002    ; coils 40 mm apart
+* 50 ohm test ports
+V1 P1 0 dc 0 ac 1 portnum 1 z0 50
+V2 P2 0 dc 0 ac 0 portnum 2 z0 50
+.control
+set noaskquit
+set width=130
+sp lin 10 146.85meg 1468.5meg
+echo "=== S-parameters in dB at the carrier and its harmonics 2 to 10"
+print db(s_1_1) db(s_2_1) db(s_2_2)
+sp lin 2981 10meg 1500meg
+let Rbase = 50
+wrs2p block5_bandpass.s2p
+quit
+.endc
+.end

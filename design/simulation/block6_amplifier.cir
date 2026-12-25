@@ -1,0 +1,138 @@
+* BLOCK 6 POWER AMPLIFIER, 146.85 MHz, 2 x 2SC3357, 5 V. Run: ngspice_con -b block6_amplifier.cir   (writes block6_amplifier.s2p)
+* Part names are those on the circuit drawing; a, b, c = the same resistors side by side. Lp, Cp, Rp and Rq parts are hand-build estimates. PA_IN = J61, PA_OUT = J62.
+.param PINDBM=-12
+.param VPK={sqrt(2*50*1e-3*10^(PINDBM/10))}
+.option temp=25 reltol=1e-4 noinit
+* ---- transistor: Renesas 2SC3357 SPICE model v1.3 (2002-12-16); pins 1 = base, 2 = collector + tab, 3 = emitter; dT = junction rise in K
+.subckt Q2SC3357 7 8 9 dT=0
+Ccb 2 5 250e-15
+Cce 2 6 80e-15
+Cbe 7 9 150e-15
+Cb  1 2 50e-15
+Ce  2 3 50e-15
+Lb  5 7 1.25e-9
+Lc  2 8 0.5e-9
+Le  6 9 1.6e-9
+Lb2 1 5 0.01e-9
+Le2 3 6 0.01e-9
+Qnpn 2 1 3 M3357 dtemp={dT}
+.model M3357 NPN (IS=684.2e-18 BF=158.6 NF=1.0 VAF=51 IKF=574.6e-3 BR=10.71 NR=1.0 VAR=2.1 IKR=28.05e-3
++ ISE=1.0e-18 NE=1.193 ISC=6.211e-18 NC=1.1 RB=3.0 IRB=75.9e-5 RBM=1.0 RE=2.67 RC=3.5 CJE=1.847e-12 VJE=1.014 MJE=464.8e-3
++ CJC=1.086e-12 VJC=617.4e-3 MJC=353.8e-3 XCJC=0.1 CJS=0 VJS=0.75 MJS=0 FC=0.50 TF=23e-12 XTF=0.39 VTF=0.668 ITF=0.06 TR=0 PTF=20 EG=1.11 XTI=3.0 XTB=0)
+.ends Q2SC3357
+* leaded capacitor with 3.5 nH and 0.15 ohm; leaded resistor with 6 nH and 0.2 pF
+.subckt CAPL 1 2 C=1n
+C1 1 a {C}
+L1 a b 3.5n
+R1 b 2 0.15
+.ends
+.subckt RESL 1 2 R=1k
+R1 1 a {R}
+L1 a 2 6n
+C1 1 2 0.2p
+.ends
+* ---- +5 V feed (Vcc + Lsrc + Rsrc stand for block 10)
+Vcc  reg   0     dc 5
+Lsrc reg   P5V   20n
+Rsrc reg   P5V   5
+XC103 P5V  0     CAPL C=100n
+L63  P5V   nL63  10u
+RpL63 nL63 P5VPA 0.1
+CpL63 P5V  P5VPA 2.1p
+XC64 P5VPA 0    CAPL C=100n
+C65 P5VPA nC65 47u
+RpC65 nC65 0   0.5
+* ---- stage 1
+XC61 PA_IN N61  CAPL C=470p
+XR611 VA61 N61   RESL R=510
+XR612 N61  0     RESL R=220
+R613 N61   n613  22
+LpR613 n613 Q61_B 1.0n
+XQ61 Q61_B Q61_C Q61_E Q2SC3357 dT=16
+R615a Q61_E nE1   22
+R615b Q61_E nE1   22
+R615c Q61_E nE1   22
+LpE1 nE1   0     1.5n
+R616a Q61_C n616  22
+R616b Q61_C n616  22
+LpC1 n616  N62   0.8n
+XR614 N62  N63   RESL R=330
+XC611 N63  N61   CAPL C=1n
+L61  N62   nL61  0.39u
+RpL61 nL61 VA61  0.05
+CpL61 N62  VA61  0.45p
+RqL61 N62  VA61  36k
+XR617 N62  VA61  RESL R=1k
+XC612 VA61 0     CAPL C=1n
+XC613 VA61 0     CAPL C=100n
+XR618 P5VPA VA61 RESL R=47
+CpN61 N61  0     1p
+CpB1 Q61_B 0     0.5p
+CpE1 Q61_E 0     0.7p
+CpT1 Q61_C 0     1.5p
+CpN62 N62  0     2p
+* ---- interstage
+XC62 N62  N64   CAPL C=470p
+* ---- stage 2
+XR621 VA62 N64   RESL R=510
+XR622 N64  0     RESL R=220
+R623 N64   n623  22
+LpR623 n623 Q62_B 1.0n
+XQ62 Q62_B Q62_C Q62_E Q2SC3357 dT=26
+R625a Q62_E nE2   22
+R625b Q62_E nE2   22
+R625c Q62_E nE2   22
+LpE2 nE2   0     1.5n
+R626a Q62_C n626  22
+R626b Q62_C n626  22
+LpC2 n626  N65   0.8n
+XR624 N65  N66   RESL R=330
+XC621 N66  N64   CAPL C=1n
+L62  N65   nL62  0.39u
+RpL62 nL62 VA62  0.05
+CpL62 N65  VA62  0.45p
+RqL62 N65  VA62  36k
+XR627 N65  VA62  RESL R=1k
+XC622 VA62 0     CAPL C=1n
+XC623 VA62 0     CAPL C=100n
+XR628 P5VPA VA62 RESL R=22
+XC63 N65  PA_OUT CAPL C=470p
+CpN64 N64  0     1p
+CpB2 Q62_B 0     0.5p
+CpE2 Q62_E 0     0.7p
+CpT2 Q62_C 0     1.5p
+CpN65 N65  0     2p
+* ---- 50 ohm test ports; V1 is also the 146.85 MHz carrier with available power PINDBM
+V1 PA_IN  0 dc 0 ac 1 portnum 1 z0 50 sin(0 {2*VPK} 146.85meg)
+V2 PA_OUT 0 dc 0 ac 0 portnum 2 z0 50
+.nodeset v(P5V)=5 v(P5VPA)=5 v(VA61)=3.6 v(N62)=3.6 v(Q61_C)=3.3 v(N61)=1.05 v(Q61_B)=1.05 v(Q61_E)=0.18
+.nodeset v(VA62)=4.1 v(N65)=4.1 v(Q62_C)=3.7 v(N64)=1.17 v(Q62_B)=1.16 v(Q62_E)=0.27
+.control
+set noaskquit
+op
+echo "=== DC voltages (V) and supply current (A)"
+print v(P5VPA) v(VA61) v(N62) v(Q61_C) v(N61) v(Q61_B) v(Q61_E)
+print v(VA62) v(N65) v(Q62_C) v(N64) v(Q62_B) v(Q62_E)
+let itot = -i(Vcc)
+print itot
+echo "=== S-parameters at 146.85 MHz (dB)"
+sp lin 1 146.85meg 146.85meg
+print db(s_2_1) db(s_1_1) db(s_2_2) db(s_1_2)
+sp dec 200 1meg 6g
+let Rbase = 50
+wrs2p block6_amplifier.s2p
+let dd = s_1_1*s_2_2-s_1_2*s_2_1
+let K = (1-mag(s_1_1)^2-mag(s_2_2)^2+mag(dd)^2)/(2*mag(s_1_2*s_2_1))
+let mu = (1-mag(s_1_1)^2)/(mag(s_2_2-dd*conj(s_1_1))+mag(s_1_2*s_2_1))
+echo "=== smallest K and mu, 1 MHz to 6 GHz (mu is just above 1 at 1 MHz because the coupling capacitors isolate the ports)"
+print vecmin(K) vecmin(mu)
+echo "=== carrier test: harmonics at PA_OUT, then output power in dBm"
+tran 0.02n 600n 0 0.02n
+set nfreqs=6
+fourier 146.85meg v(PA_OUT)
+meas tran vpp pp v(PA_OUT) from=500n to=600n
+let pout_dbm = 10*log10((vpp/2)^2/100*1000)
+print pout_dbm
+quit
+.endc
+.end

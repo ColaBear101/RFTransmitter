@@ -1,0 +1,45 @@
+* Block 8 - 146.85 MHz dipole, RG316 pigtail with choke, seen from the SMA plug (nets RF_ANT, GND)
+* Dipole equivalent fitted to the method-of-moments result (arms 475 mm, 4 mm tube, 15 mm gap, real leads)
+.param f0=146.85meg
+* ---- A: antenna port ----
+Iin   0       rf_ant  dc 0 ac 1
+Rdc   rf_ant  0       1meg     $ only gives SPICE a dc path, not a real part
+* W81 + L81 inner conductor: 0.900 m RG316 (50 ohm, velocity 0.70, 0.335 dB/m at 146.85 MHz)
+Ocoax rf_ant  0  feed_a 0  rg316
+.model rg316 LTRA(R=3.85 L=238.3n C=95.3p LEN=0.900)
+* AE81 + AE82: half-wave dipole
+Lant  feed_a  n1  0.4519u
+Cant  n1      n2  2.5795p
+Rrad  n2      0   r='69.2*(max(hertz,100e6)/146.85e6)**4.52'
+* ---- B: choke L81 alone, braid in series between two 50 ohm VNA ports (common mode) ----
+V1    s1 0 dc 0 ac 2
+Rs1   s1 a1 50
+Lc1   a1 b1 1.055u
+Cc1   a1 b1 1.317p
+Rc1   a1 b1 150k
+Rl1   b1 0  50
+* same coil with the 3-D model value of self-capacitance
+Rs2   s1 a2 50
+Lc2   a2 b2 1.055u
+Cc2   a2 b2 1.113p
+Rc2   a2 b2 150k
+Rl2   b2 0  50
+.ac lin 1601 120meg 180meg
+.control
+run
+let z = v(rf_ant)
+let g = abs((z-50)/(z+50))
+let swr = (1+g)/(1-g)
+let zr = real(z)
+let zi = imag(z)
+let s21a = db(v(b1))
+let s21b = db(v(b2))
+meas ac R_plug   find zr at=146.85meg
+meas ac X_plug   find zi at=146.85meg
+meas ac SWR_plug find swr at=146.85meg
+meas ac f_low    when swr=2 fall=1
+meas ac f_high   when swr=2 rise=1
+meas ac S21_choke_ring find s21a at=146.85meg
+meas ac S21_choke_3d   find s21b at=146.85meg
+.endc
+.end

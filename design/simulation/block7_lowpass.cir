@@ -1,0 +1,51 @@
+* BLOCK 7 LOW-PASS (HARMONIC) FILTER, 146.85 MHz, 50 ohm. Run: ngspice_con -b block7_lowpass.cir   (writes block7_lowpass.s2p)
+* Chebyshev, 7th order, 0.2 dB ripple, 187.8 MHz. Part names are those on the drawing. P1 = J71 (from the amplifier), P2 = J72 (to the antenna).
+* Hand-build estimates, not parts: esl = lead inductance of one capacitor, cpad = pad to ground, cself = coil self-capacitance,
+* ql, qc = quality factors at 146.85 MHz, lgnd = ground inductance shared by all capacitors, k... = coupling between coils
+.param pi=3.14159265359 w0={2*pi*146.85e6}
+.param esl=3.5n cpad=0.75p cself=0.4p ql=150 qc=200 lgnd=0.02n
+.subckt CAP a b c=1p l=3.5n
+C1 a x {c}
+L1 x y {l}
+R1 y b {1/(w0*c*qc)}
+.ends
+.subckt COIL a b l=100n
+L1 a x {l}
+R1 x b {w0*l/ql}
+C1 a b {cself}
+.ends
+XC71a P1 g CAP c=15p
+XC71b P1 g CAP c=6.8p
+XL71  P1 a COIL l=58n
+XC72a a g CAP c=22p
+XC72b a g CAP c=15p
+XL72  a b COIL l=64n
+XC73a b g CAP c=22p
+XC73b b g CAP c=15p
+XL73  b P2 COIL l=58n
+XC74a P2 g CAP c=15p
+XC74b P2 g CAP c=6.8p
+Cp1 P1 g {cpad}
+Cp2 a  g {cpad}
+Cp3 b  g {cpad}
+Cp4 P2 g {cpad}
+Rdc m 0 1g     ; only gives the simulator a DC path
+Lg g 0 {lgnd}
+K12 L.XL71.L1 L.XL72.L1 -0.004   ; middle coil turned 90 degrees, 16 mm away
+K23 L.XL72.L1 L.XL73.L1 -0.004
+K13 L.XL71.L1 L.XL73.L1 0.0046
+* 50 ohm test ports
+V1 P1 0 dc 0 ac 1 portnum 1 z0 50
+V2 P2 0 dc 0 ac 0 portnum 2 z0 50
+.control
+set noaskquit
+set width=130
+sp lin 10 146.85meg 1468.5meg
+echo "=== S-parameters in dB at the carrier and its harmonics 2 to 10"
+print db(s_1_1) db(s_2_1) db(s_2_2)
+sp lin 2981 10meg 1500meg
+let Rbase = 50
+wrs2p block7_lowpass.s2p
+quit
+.endc
+.end

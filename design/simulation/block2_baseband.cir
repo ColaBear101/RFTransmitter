@@ -1,0 +1,35 @@
+* BLOCK 2 BASEBAND FILTER, difference amplifier with NJM4580, gain 0.11, cut-off 7.2 kHz. Run: ngspice_con -b block2_baseband.cir   (writes block2_baseband.s2p)
+* Part names are those on the circuit drawing. P1 = ESP32 D25 side (R22), D26 side (R21) grounded, P2 = output to the mixer IF port.
+* Because the resistors are matched, the response from D26 is the same with the opposite sign.
+R21  0    INN  20k
+R22  P1   INP  20k
+R23  INN  OUT  2.2k
+R24  INP  0    2.2k
+R25  OUT  P2   47
+C21  INN  OUT  10n     ; optional
+C22  INP  0    10n     ; optional
+XU2  INP  INN  OUT NJM4580
+* Op-amp model from the data sheet: gain 110 dB, gain-bandwidth 15 MHz. Second pole (10 MHz) and 50 ohm output resistance are estimates.
+.subckt NJM4580 p n o
+Rin p n 1meg
+G1 0 a p n 1m
+R1 a 0 316.2meg
+C1 a 0 10.61p
+E1 b 0 a 0 1
+R2 b c 1k
+C2 c 0 15.9p
+E2 d 0 c 0 1
+R3 d o 50
+.ends
+* 50 ohm test ports
+V1 P1 0 dc 0 ac 1 portnum 1 z0 50
+V2 P2 0 dc 0 ac 0 portnum 2 z0 50
+.control
+set noaskquit
+set width=130
+sp dec 100 100 10meg
+let Rbase = 50
+wrs2p block2_baseband.s2p
+quit
+.endc
+.end
